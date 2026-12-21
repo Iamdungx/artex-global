@@ -5,6 +5,7 @@ import * as React from "react";
 
 import { NextIntlClientProvider } from "next-intl";
 
+import viMessages from "../../messages/vi.json";
 import enMessages from "../../messages/en.json";
 import esMessages from "../../messages/es.json";
 import jaMessages from "../../messages/ja.json";
@@ -17,6 +18,7 @@ import { useActiveLocale } from "./locale-store";
 // 바꿀 때 재빌드나 페이지 새로고침, 비동기 로딩 없이 그 자리에서 모든 문구가 선택한
 // 언어로 다시 렌더링된다(정적 내보내기 output: "export" 와도 호환된다).
 const MESSAGES: Record<Locale, Record<string, unknown>> = {
+  vi: viMessages as Record<string, unknown>,
   en: enMessages as Record<string, unknown>,
   ko: koMessages as Record<string, unknown>,
   zh: zhMessages as Record<string, unknown>,
