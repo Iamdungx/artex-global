@@ -368,13 +368,13 @@ export default function ToolsPage() {
       .agents()
       .then(setAgents)
       .catch(() => {
-        /* 조회 실패는 무시하고 기본 상태를 유지한다 */
+        /* Ignore fetch failures and keep the default state */
       });
     api
       .settings()
       .then((s) => setCaptureOn(!!s.traffic_capture))
       .catch(() => {
-        /* 조회 실패는 무시하고 기본 상태를 유지한다 */
+        /* Ignore fetch failures and keep the default state */
       });
   }, [reload]);
 

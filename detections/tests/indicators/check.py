@@ -14,8 +14,8 @@
 # every rule still compiles, the layer still matches, the pcap test still fires on
 # the synthesized capture — and the deployed rule silently stops matching real
 # ARTEX traffic. This test turns detections/README's claim ("every indicator is
-# grounded in a string verified in this repository's source, not inferred") and
-# CONTRIBUTING's first contribution contract into a guard a reviewer can re-run.
+# grounded in a string verified in this repository's source, not inferred") into
+# a guard a reviewer can re-run.
 #
 # For every indicator it asserts, bidirectionally:
 #   - source drift: the value is still present in the upstream source file(s)

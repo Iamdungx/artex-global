@@ -29,11 +29,12 @@ const (
 	// notifyTick 是投递引擎的轮询间隔。3 秒是该引擎实时性的上限，
 	// 也是「漏洞落库」到「消息到达 IM」之间的主要延迟来源。
 	notifyTick = 3 * time.Second
-	// notifyBackgroundDisabledEnv 가 설정되면 서버가 백그라운드 투递 루프
-	// (newNotifier(s).Run)를 띄우지 않는다. 통합 테스트는 stepRealtime·stepDigest 를
-	// 직접 호출해 분배 결과를 결정론적으로 검증하는데, 3 초 주기의 백그라운드 루프가
-	// 같은 채널을 동시에 처리하면 집계가 타이밍에 따라 흔들린다. 이를 막기 위한
-	// 테스트 전용 스위치이며, 변수가 없으면 평소대로 기동한다(프로덕션 동작 불변).
+	// notifyBackgroundDisabledEnv, when set, stops the server from starting the background
+	// delivery loop (newNotifier(s).Run). The integration tests call stepRealtime and stepDigest
+	// directly and verify the distribution result deterministically, and a background loop on a
+	// 3-second tick handling the same channel at the same time makes aggregation wobble with
+	// timing. This is a test-only switch for that; when the variable is absent the server starts
+	// as usual (production behavior unchanged).
 	notifyBackgroundDisabledEnv = "ARTEX_NOTIFY_BACKGROUND_DISABLED"
 	// notifyLease 是领取投递时的租约时长。必须显著大于单次投递的最坏耗时
 	// （notify 包的 HTTP 客户端超时 15 秒），否则会出现同一行被两个
@@ -74,9 +75,10 @@ var notifyBackoff = []time.Duration{
 	30 * time.Second,
 }
 
-// 전달 실패·지연 사유. notification_deliveries.last_error 에 저장되어
-// notify_api.go 의 전달 이력 응답을 거쳐 알림 페이지 「전달 기록」 표(delivery-list.tsx)에
-// 그대로 표시된다. 따라서 사용자 노출 문구라 한국어로 둔다(진단 로그 log.Printf 는 원문 보존, Z2).
+// Delivery failure and defer reasons. Stored in notification_deliveries.last_error, they flow
+// through notify_api.go's delivery history response and are displayed as-is in the notification
+// page's delivery-log table (delivery-list.tsx). So they are user-facing text and
+// stay Korean (diagnostic log.Printf lines keep the original, Z2).
 const (
 	errDeliveryChannelKindUnregistered = "등록되지 않은 채널 유형입니다: %q"
 	errDeliverySnapshotUnrenderable    = "이벤트 스냅샷을 해석하지 못해 이 취약점을 메시지로 만들지 못했습니다"

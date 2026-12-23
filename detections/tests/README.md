@@ -1,13 +1,5 @@
 # ARTEX detection rule tests
 
-English · [한국어](README.ko.md)
-
-> 한국어: 이 디렉터리는 [`../`](../)의 탐지 규칙이 실제로 발화하는지를 재현 가능하게 증명하는
-> 회귀 테스트입니다. 바이너리 캡처를 저장소에 넣지 않고, 패킷 캡처를 매번 결정론적으로 생성한 뒤
-> [Suricata](https://suricata.io)로 직접 돌려 경보 수를 확인합니다. 모든 테스트는 자신이 소유하거나
-> 서면 허가를 받은 시스템을 지키는 **방어·탐지 목적에만** 쓰십시오. 한국어 전체 문서는
-> **[README.ko.md](README.ko.md)** 를 보십시오.
-
 Reproducible regression tests that prove the rules under [`../`](../) actually fire — and, just as
 important, stay silent on benign traffic. A detection rule you cannot run is a claim; these tests turn the
 claims in the rule files and the defense guide into something a reviewer can re-run from source.
@@ -271,8 +263,8 @@ signal to update the pin and the README matrix together.
 
 ## SigmaHQ convention lint — [`sigma_lint/`](sigma_lint/)
 
-[`sigma_lint/run.sh`](sigma_lint/run.sh) makes the "passes `sigma check` cleanly" promise in the README and
-`CONTRIBUTING.md` cover SigmaHQ's conventions, not just pySigma's core checks. Plain `sigma check` does not
+[`sigma_lint/run.sh`](sigma_lint/run.sh) makes the "passes `sigma check` cleanly" promise in the README
+cover SigmaHQ's conventions, not just pySigma's core checks. Plain `sigma check` does not
 load the `pySigma-validators-sigmahq` plugin, so title casing, field-name taxonomy, logsource taxonomy, and
 reference-link conventions go unchecked. This suite installs that plugin and runs the full set against the
 documented baseline in [`sigma_lint/validators.yml`](sigma_lint/validators.yml). It asserts two properties:
@@ -383,8 +375,7 @@ each indicator, bidirectionally:
   even though the hook promises "the same source scope as CI".
 
 This turns [`../README.md`](../README.md)'s promise — "every indicator here is grounded in a string verified
-in this repository's source, not inferred" — and CONTRIBUTING's first contribution contract into a guard a
-reviewer can re-run. Like the ATT&CK test it needs no detection backend, only the Python standard library;
+in this repository's source, not inferred" — into a guard a reviewer can re-run. Like the ATT&CK test it needs no detection backend, only the Python standard library;
 [`indicators/check.py`](indicators/check.py) reads the rule tree, the published indicator list, the pinned
 source packages, and the two gates that fire it (the CI workflow and the pre-commit config) mounted read-only
 and writes nothing.
@@ -454,7 +445,7 @@ library with `PYMISP_VERSION` if you mirror them internally.
 A new detection rule is stronger with a test that shows it firing. Tests should synthesize their own input
 deterministically, assert engine-version-independent properties exactly (and softer ones as floors with a
 recorded reference), and avoid any content that reads as attack guidance. See
-[`../../CONTRIBUTING.en.md`](../../CONTRIBUTING.en.md) and the rule indexes in [`../README.md`](../README.md).
+the upstream contributing guide and the rule indexes in [`../README.md`](../README.md).
 
 All eight suites run in CI (see [`../../.github/workflows/detections.yml`](../../.github/workflows/detections.yml))
 on every push or pull request that touches `detections/` — and the indicator test also runs when the upstream

@@ -14,12 +14,12 @@ import (
 	"golang.org/x/text/encoding/simplifiedchinese"
 )
 
-// Go 의 archive/zip 은 Store(0) 와 Deflate(8) 두 가지 해제기만 내장하고 있어서, 다른
-// 방식을 만나면 "zip: unsupported compression algorithm" 을 반환한다. 압축 프로그램은
-// 기본이 아닌 설정에서 다른 방식을 자주 쓰므로(7-Zip 의 bzip2, WinZip 의 zstd), 여기서
-// 순수 Go 로 풀 수 있는 두 가지를 보충한다. 정말로 풀 수 없는 경우(Deflate64 / LZMA /
-// XZ / PPMd / 암호화 파일)는 압축을 풀기 전에 한국어 안내를 내보내고, 하부 오류를 그대로
-// 사용자에게 넘기지 않는다.
+// Go's archive/zip only bundles Store(0) and Deflate(8) decompressors, and returns "zip:
+// unsupported compression algorithm" on any other method. Compression tools often use other
+// methods in non-default settings (7-Zip's bzip2, WinZip's zstd), so this adds the two methods
+// pure Go can handle. When decompression is truly impossible (Deflate64 / LZMA / XZ / PPMd /
+// encrypted files), it emits a Korean notice before decompressing and does not pass the
+// underlying error to the user as-is.
 const (
 	zipMethodStore     = 0
 	zipMethodDeflate   = 8
@@ -50,8 +50,8 @@ var zipMethodNames = map[uint16]string{
 	zipMethodAES:       "AES 암호화",
 }
 
-// 사용자에게 노출되는 스킬 업로드 오류 응답 문구. fsUploadSkill 이
-// writeErr(400, err.Error()) 로 그대로 내보낸다(server_mgmt.go).
+// User-facing skill upload error response messages. fsUploadSkill emits them as-is through
+// writeErr(400, err.Error()) (server_mgmt.go).
 const (
 	errSkillZipParse       = "압축 파일을 해석하지 못했습니다(zip 형식이어야 합니다): %w"
 	errSkillZipEncrypted   = "압축 파일이 암호화되어 있습니다(%s). 암호화하지 않은 zip 파일을 업로드하세요."
@@ -108,10 +108,10 @@ func skillZipEntries(zr *zip.Reader) []skillZipEntry {
 	return out
 }
 
-// zipEntryName returns the entry path as UTF-8. Windows 의 7-Zip / WinRAR / 파일 탐색기는
-// UTF-8 플래그 비트를 세우지 않으면 한글·중국어 파일명을 GBK 로 zip 에 기록하고, Go 는 그
-// 바이트를 그대로 보존한다. 그러면 이름이 올바른 UTF-8 도 아니고 경로 검증도 통과하지
-// 못하므로, 여기서 GBK 로 대체 디코딩한다.
+// zipEntryName returns the entry path as UTF-8. Windows 7-Zip / WinRAR / Explorer, when the
+// UTF-8 flag bit is not set, write Korean and Chinese file names into the zip as GBK, and Go
+// preserves those bytes as-is. The name is then neither valid UTF-8 nor able to pass path
+// validation, so this falls back to decoding as GBK.
 func zipEntryName(f *zip.File) string {
 	if utf8.ValidString(f.Name) {
 		return f.Name

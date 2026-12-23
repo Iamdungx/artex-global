@@ -12,11 +12,12 @@ import (
 	"github.com/Autumn-27/artex/db"
 )
 
-// admitPausedTask 재개 경로(requirePaused)의 사전 조건 검증 오류 문구다. 두 문구는
-// 단건(server.go:1194 → writeErr 409)·배치(task_control.go:298 → items[].error) 작업 제어
-// 응답으로만 사용자에게 노출된다. 오케스트레이터 경로(orchestration.go:343)는 action="pause"
-// 로 고정이라 재개 검증에 닿지 않으므로 두뇌 입력이 아니다. 용어는 task_control.go 의
-// 종료 상태·일시정지 문구와 맞춘다(resume=재개).
+// Precondition validation error messages for the admitPausedTask resume path (requirePaused).
+// The two messages are exposed to the user only through task control responses: single
+// (server.go:1194 → writeErr 409) and batch (task_control.go:298 → items[].error). The
+// orchestrator path (orchestration.go:343) is fixed to action="pause" and never reaches resume
+// validation, so this is not brain input. Terms match the terminal state and paused messages in
+// task_control.go (resume=resume).
 const (
 	errGoalResumeTerminal  = "종료된 작업은 재개할 수 없습니다"
 	errGoalResumeNotPaused = "일시정지된 작업만 재개할 수 있습니다"
@@ -28,16 +29,20 @@ type goalSpec struct {
 }
 
 // launchTask runs the shared post-creation sequence for a task created via ANY
-// path (HTTP createTask 或 orchestration spawn_task),避免两处复制粘贴:
-//  1. seed 根资产,喂给事件驱动 loop;
-//  2. 可选种子意图,worker 免等首轮 planner 直接开跑;
-//  3. 后台异步做目标分解(发「0차 목표 분해」round + LLM 分解步骤 + 逐条 goal,页面可见),
-//     分解完再 engine.Run —— 引擎在 goal 节点就绪后才启动,避免 planner 抢在 goal 之前跑的竞态。
+// path (HTTP createTask or orchestration spawn_task), so the two paths do not duplicate code:
+//  1. seed the root asset and feed it to the event-driven loop;
+//  2. optionally seed intents so the worker can start without waiting for the first planner round;
+//  3. break the goal down asynchronously in the background (emit a "round 0 goal breakdown"
+//     round + LLM decomposition steps + one goal per item, visible on the page), then run
+//     engine.Run — the engine starts only after the goal node is ready, avoiding the race where
+//     the planner runs ahead of the goal.
 //
-// 异步(goroutine)所以调用方立即返回,两条路径行为一致:秒建任务、后台拆目标。
-// 표시 전용 활동 요약(작업 단위·node_id 없음·전사에만 노출·되먹임 경로 미접촉).
-// 초기 목표 분해 라운드와 동시 실행 대기열 상태 안내다. 한국어화해도 두뇌 입력
-// (BRIEF 경계 #1)을 건드리지 않는다. 포맷 인자(%d)는 원형 보존. [[G132]]
+// Asynchronous (goroutine), so the caller returns immediately and both paths behave the same:
+// task created instantly, goals broken down in the background.
+// Display-only activity summaries (task-scoped, no node_id, transcript only, never touches the
+// feedback path). Guidance for the initial goal breakdown round and the concurrent-run queue
+// state. Translating them to Korean does not touch brain input (BRIEF boundary #1). Format
+// arguments (%d) keep their original form. [[G132]]
 const (
 	goalBreakdownRound0Summary       = "0차 목표 분해"
 	queuedConcurrencyLimitSummaryFmt = "대기열 등록: 동시 실행 상한 %d개에 도달해, 빈자리가 나면 자동으로 시작합니다"

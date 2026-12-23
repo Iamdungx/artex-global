@@ -20,10 +20,11 @@ const (
 	settingConstraintsInjectWorker  = "constraints_inject_worker"
 )
 
-// 约束 CRUD 핸들러의 사용자 노출 에러 응답(한국어). writeErr 로 그대로 UI 토스트에 노출된다.
-// 用語: 约束→제약(ko.json 의 약속/제약 표기와 정합), 任务→작업. 추가/수정/삭제 문구는
-// goals_api.go 의 errGoalTaskDeleting* 와 같은 문형이고, kind 검증은 intercept.go 의
-// "값은 … 중 하나여야 합니다" 패턴을 따른다.
+// User-facing error responses of the constraint CRUD handlers (Korean). Exposed as-is
+// to UI toasts through writeErr. Terms: constraint→constraint (matching the
+// promise/constraint wording in ko.json), task→task. The add/edit/delete wording follows the same
+// sentence form as goals_api.go's errGoalTaskDeleting*, and kind validation follows intercept.go's
+// "value must be one of …" pattern.
 const (
 	errConstraintTaskDeletingAdd    = "작업을 삭제하는 중이라 제약을 추가할 수 없습니다"
 	errConstraintTaskDeletingEdit   = "작업을 삭제하는 중이라 제약을 수정할 수 없습니다"
