@@ -39,7 +39,7 @@ update_docker(){
     ok "Set ARTEX_TAG to ${tag}"
   fi
 
-  # Touch only artex. postgres is pinned to 16-alpine and does not need to follow (pulling it
+  # Touch only artex. postgres is pinned to 18.6-alpine and does not need to follow (pulling it
   # wastes bandwidth, and a major bump risks compatibility). artex declares depends_on postgres,
   # so `up` with the service name starts pg when it is down and leaves it alone when it is up.
   info "Pulling the new image (artex only)…"
