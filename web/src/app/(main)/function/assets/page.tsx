@@ -976,8 +976,9 @@ function CompanyAvatar({ name, logo }: { name: string; logo?: string }) {
   );
 }
 
-// 백엔드가 돌려주는 warnings 는 기존 데이터의 문제를 가리키며(이번에 제출한 행이 잘못된 것이 아니다), 저장 자체는 이미
-// 성공한 상태다. 사용자가 구체적인 자산을 직접 처리해야 하므로, 제목만 훑어서는 부족해 더 긴 노출 시간을 준다.
+// The warnings returned by the backend point at problems in existing data (not at the rows
+// submitted now); the save itself already succeeded. The user has to fix specific assets, so a
+// title-only toast is not enough and these get a longer display time.
 function showScopeWarnings(warnings?: string[]) {
   for (const warning of warnings ?? []) {
     toast.warning(warning, { duration: 15000 });
@@ -996,7 +997,7 @@ function savedScopeText(company: Company): string {
     .join("\n");
 }
 
-// 기업 추가는 작업·LLM 편집과 같은 오른쪽 서랍(drawer)을 사용한다.
+// Adding a company uses the same right-hand drawer as task and LLM editing.
 function CompanyDialog({ onSaved }: { onSaved: () => void }) {
   const t = useTranslations("assets");
   const [open, setOpen] = React.useState(false);
@@ -1077,7 +1078,7 @@ function CompanyDialog({ onSaved }: { onSaved: () => void }) {
   );
 }
 
-// 자산 범위 편집(덮어쓰기) 팝업
+// Asset scope edit (overwrite) dialog
 function EditScopeDialog({ company, onSaved }: { company: Company; onSaved: () => void }) {
   const t = useTranslations("assets");
   const [open, setOpen] = React.useState(false);
@@ -1159,7 +1160,7 @@ function EditScopeDialog({ company, onSaved }: { company: Company; onSaved: () =
   );
 }
 
-// 자산 범위 추가 팝업
+// Asset scope append dialog
 function AppendScopeDialog({ company, onSaved }: { company: Company; onSaved: () => void }) {
   const t = useTranslations("assets");
   const [open, setOpen] = React.useState(false);

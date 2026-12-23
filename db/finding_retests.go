@@ -12,12 +12,13 @@ import (
 
 const FindingRetestAgentKey = "retester"
 
-// 재검증(finding_retest) 종결 사유. finding_retests.error 컬럼에 저장돼 재검증 패널
-// (finding-retest-panel) 의 item.error 로 노출된다(사용자 노출, server/conversations.go 의
-// 형제 사유 convRetest* 와 같은 컬럼·패널이라 함께 한국어로 둔다 — F9). retestNoConclusionReason
-// 은 에이전트가 결론 없이 완료했을 때 caller 가 넘긴 사유를 덮어쓰는 폴백이고,
-// retestServiceRestartReason 은 재시작 복구(RecoverFindingRetests)가 미완 재검증을 봉인할 때 쓴다.
-// 작은따옴표 없는 상수라 SQL 리터럴 자리에 그대로 이어 붙여도 안전하다.
+// Retest (finding_retest) terminal reasons. They are stored in the finding_retests.error column and
+// exposed as item.error in the retest panel (finding-retest-panel); this is user-visible, and since it
+// shares the column and panel with the sibling reasons convRetest* in server/conversations.go it stays
+// Korean too — F9. retestNoConclusionReason is the fallback that overwrites the caller's reason when the
+// agent finishes without a conclusion, and retestServiceRestartReason is used when restart recovery
+// (RecoverFindingRetests) seals an unfinished retest.
+// They are constants without single quotes, so they can be concatenated into a SQL literal safely.
 const (
 	retestNoConclusionReason   = "에이전트가 재검증 결론을 저장하지 않았습니다. 대화를 확인한 뒤 다시 재검증해 주세요"
 	retestServiceRestartReason = "서비스가 재시작되어 재검증이 중단되었습니다. 다시 시작해 주세요"

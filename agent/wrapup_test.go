@@ -6,16 +6,17 @@ import (
 	"unicode"
 )
 
-// A2: wrap-up / settlement 프롬프트 한국어화.
+// A2: Korean localization of the wrap-up / settlement prompts.
 //
-// 이 상수들은 run 또는 task 가 단계/시간 예산에 걸려 종료될 때 settlement 단계에서
-// 주입되어, 사용자에게 그대로 노출되는 최종 요약을 직접 지시한다. 따라서 (1) 한국어로
-// 작성되어야 하고, (2) 중국어(CJK 한자) 잔재가 없어야 하며, (3) 도구 이름과
-// "한 문장 순수 텍스트" 같은 지시 의미가 보존되어야 한다.
+// These constants are injected at the settlement stage when a run or task ends
+// because it hit a step/time budget, and they directly instruct the final summary
+// shown to the user. They must therefore (1) be written in Korean, (2) have no
+// leftover Chinese (CJK Han) characters, and (3) keep the instruction meanings
+// such as tool names and "one-sentence plain text".
 //
-// DB 시드는 wrapup_prompt / task_timeout_wrapup_prompt 를 빈 문자열로 두고(db/db.go 의
-// builtin 에이전트 INSERT 는 이 컬럼을 채우지 않는다), 비어 있으면 이 상수로 떨어진다.
-// 즉 이 상수들이 wrap-up 문구의 유일한 원천이다.
+// The DB seed leaves wrapup_prompt / task_timeout_wrapup_prompt empty (the builtin
+// agent INSERT in db/db.go does not fill these columns), and when empty it falls
+// back to these constants. So these constants are the only source of the wrap-up wording.
 func TestWrapupPromptsLocalizedToKorean(t *testing.T) {
 	all := map[string]string{
 		"settleWrapUpPrompt":        settleWrapUpPrompt,
@@ -39,15 +40,15 @@ func TestWrapupPromptsLocalizedToKorean(t *testing.T) {
 		if !hasScript(p, unicode.Hangul) {
 			t.Errorf("%s: 한글이 전혀 없어 한국어화되지 않았다", name)
 		}
-		// 도구 이름은 ASCII, 한글은 Hangul 블록이라 번역이 끝났다면 CJK 한자가 하나도 없어야 한다.
+		// Tool names are ASCII and Hangul is a separate block, so a finished translation has no CJK Han characters.
 		if hasScript(p, unicode.Han) {
 			t.Errorf("%s: CJK 한자 잔재가 남아 번역이 미완이다: %q", name, p)
 		}
 	}
 
-	// 도구 이름은 식별자이므로 번역하지 않고 그대로 보존되어야 한다.
-	// worker 계열(per-run·task-timeout)은 record_fact 로 결론을, report_finding 으로
-	// 취약점을 쓰고, 마지막에 한 문장 순수 텍스트로 요약하라는 지시를 유지한다.
+	// Tool names are identifiers, so they must be preserved untranslated.
+	// The worker variants (per-run and task-timeout) write conclusions with record_fact, findings
+	// with report_finding, and keep the instruction to summarize in one sentence of plain text at the end.
 	mustContain := func(name, p string, subs ...string) {
 		for _, s := range subs {
 			if !strings.Contains(p, s) {
@@ -61,13 +62,14 @@ func TestWrapupPromptsLocalizedToKorean(t *testing.T) {
 		"insert_assets", "record_fact", "report_finding", "한 문장", "순수 텍스트")
 	mustContain("genericWrapUpDefault", genericWrapUpDefault, "한 문장", "순수 텍스트")
 	mustContain("mainAgentWrapUpDefault", mainAgentWrapUpDefault, "한 문장", "순수 텍스트")
-	// planner 는 요약 문장을 내지 않고(판정만 하고 종료) 의도·목표·할일 도구를 유지한다.
+	// The planner emits no summary sentence (it only judges and exits) and keeps the intent, goal, and todo tools.
 	mustContain("plannerWrapUpDefault", plannerWrapUpDefault, "add_intent", "prove_goal", "TodoWrite")
 	mustContain("plannerTaskTimeoutDefault", plannerTaskTimeoutDefault, "prove_goal")
 }
 
-// per-run 과 task-timeout 은 의미가 달라야 한다(특히 planner): per-run 은 "이번 라운드만
-// 끝난다"이고 task-timeout 은 "작업 전체가 끝난다"이다. 상수 매핑이 바뀌어 섞이면 안 된다.
+// per-run and task-timeout must mean different things (especially for the planner): per-run is
+// "only this round ends" and task-timeout is "the whole task ends". A changed constant mapping
+// must not mix them up.
 func TestWrapupDefaultsRouting(t *testing.T) {
 	if WrapupDefault("worker") != settleWrapUpPrompt {
 		t.Error("worker per-run 기본값이 settleWrapUpPrompt 가 아니다")
@@ -78,11 +80,11 @@ func TestWrapupDefaultsRouting(t *testing.T) {
 	if WrapupDefault("mainagent") != mainAgentWrapUpDefault {
 		t.Error("mainagent per-run 기본값이 mainAgentWrapUpDefault 가 아니다")
 	}
-	// 미등록 키(커스텀 에이전트)는 generic 으로 떨어진다.
+	// Unregistered keys (custom agents) fall back to generic.
 	if WrapupDefault("unknown-agent") != genericWrapUpDefault {
 		t.Error("미등록 키가 genericWrapUpDefault 로 떨어지지 않는다")
 	}
-	// task-timeout 은 worker/planner 에만 있고, 그 외는 빈 문자열(호출부가 per-run 으로 회귀).
+	// task-timeout exists only for worker/planner; others get an empty string (the caller falls back to per-run).
 	if TaskTimeoutWrapupDefault("worker") != workerTaskTimeoutDefault {
 		t.Error("worker task-timeout 기본값이 workerTaskTimeoutDefault 가 아니다")
 	}
@@ -92,7 +94,7 @@ func TestWrapupDefaultsRouting(t *testing.T) {
 	if TaskTimeoutWrapupDefault("mainagent") != "" {
 		t.Error("mainagent 은 task-timeout 문구가 없어야 한다(빈 문자열)")
 	}
-	// per-run 과 task-timeout 문구가 동일하면 의미 구분이 사라진 것이다.
+	// If the per-run and task-timeout wording are identical, the distinction is lost.
 	if workerTaskTimeoutDefault == settleWrapUpPrompt {
 		t.Error("worker 의 per-run 과 task-timeout 문구가 동일하다")
 	}

@@ -106,8 +106,9 @@ import type {
   WorkspaceListing,
 } from "@/lib/types";
 
-// ApiError 는 HTTP 상태 코드를 함께 싣는 API 오류다. 서버 오류 문구는 표시 언어에 따라
-// 번역되므로, 화면 로직은 문구가 아니라 status 로 분기해야 한다.
+// ApiError is an API error that carries the HTTP status code. Server error text is
+// translated according to the display language, so screen logic must branch on status,
+// not on the text.
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -251,10 +252,10 @@ export const api = {
   // ---- auth ----
   authStatus: () => get<{ initialized: boolean; setup_token_required?: boolean }>("/auth/status"),
   login: (username: string, password: string) => post<{ token: string }>("/auth/login", { username, password }),
-  // 첫 실행 초기화는 서버 콘솔에만 출력되는 설정 토큰을 함께 보내야 통과한다(원격 선점 방지).
+  // First-run setup must also send the setup token printed only to the server console (prevents remote takeover).
   initPassword: (password: string, setupToken: string) =>
     post<{ token: string }>("/auth/init", { password, setup_token: setupToken }),
-  // 비밀번호를 바꾸면 이전 토큰이 모두 무효화되므로, 응답의 새 토큰으로 세션을 이어 간다.
+  // Changing the password invalidates all previous tokens, so continue the session with the new token from the response.
   changePassword: (oldPassword: string, newPassword: string) =>
     post<{ ok: boolean; token?: string }>("/auth/change-password", {
       old_password: oldPassword,
@@ -1165,7 +1166,7 @@ export const api = {
     instructions?: string;
   }) => post<{ name: string }>("/skills", s),
   // uploadSkill installs a skill from a .zip (multipart). Surfaces the backend
-  // error text (e.g. "이미 존재하는 스킬입니다" / "SKILL.md 를 찾지 못했습니다") so the UI can show a precise message.
+  // error text (e.g. "already exists" / "SKILL.md not found") so the UI can show a precise message.
   uploadSkill: async (file: File, overwrite = false): Promise<{ name: string; files: number }> => {
     if (MOCK) return { name: file.name.replace(/\.zip$/i, ""), files: 1 };
     const fd = new FormData();

@@ -4,9 +4,9 @@ import { DEFAULT_LOCALE, isLocale, LOCALE_LABELS, LOCALES, resolveLocale } from 
 
 describe("i18n config", () => {
   it("exposes the supported locales with native labels", () => {
-    expect([...LOCALES]).toEqual(["vi", "en", "ko", "zh", "es", "ja"]);
+    expect([...LOCALES]).toEqual(["en", "vi", "ko", "zh", "es", "ja"]);
     expect(Object.keys(LOCALE_LABELS).sort()).toEqual([...LOCALES].sort());
-    expect(DEFAULT_LOCALE).toBe("vi");
+    expect(DEFAULT_LOCALE).toBe("en");
     expect(LOCALE_LABELS.vi).toBe("Tiếng Việt");
     expect(LOCALE_LABELS.ko).toBe("한국어");
     expect(LOCALE_LABELS.ja).toBe("日本語");

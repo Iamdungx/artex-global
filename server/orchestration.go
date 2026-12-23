@@ -728,19 +728,21 @@ func (s *Server) upgradeReporterTriggerMessage() {
 	}
 }
 
-// reporterAgentName·reporterAgentDescription 은 시드되는 reporter 에이전트의 표시 전용
-// 라벨이다(한국어화). 에이전트의 두뇌(段[A] agent.ReporterDefaultPrompt)와 트리거 주입
-// 메시지(reporterToolCallMessage)는 모델 입력이라 중국어 원문을 보존하지만, 이 이름·설명은
-// `agentDTO` 로 system/agents UI 에만 렌더되고(server_mgmt.go) 어떤 프롬프트·에이전트 선택에도
-// 들어가지 않는 순수 UI 라벨이라 한국어화한다(BRIEF 사용자 노출 산출물 한국어화 범위). 트리거는
-// report_finding 도구 호출 기반(OnToolCall·결정적)이라 reporter 는 key "reporter" 로 참조될 뿐
-// 표시 이름으로 선택되지 않는다. 회귀 방어: reporter_seed_localized_test.go. [[F35]]
+// reporterAgentName·reporterAgentDescription are display-only labels of the seeded reporter agent
+// (localized to Korean). The agent's brain (segment[A] agent.ReporterDefaultPrompt) and the trigger
+// injection message (reporterToolCallMessage) are model input, so their Chinese original is
+// preserved, but this name and description render only in the system/agents UI through `agentDTO`
+// (server_mgmt.go) and enter no prompt or agent selection — pure UI labels, so they are localized to
+// Korean (BRIEF user-facing output localization scope). The trigger is based on the report_finding
+// tool call (OnToolCall·deterministic), so the reporter is referenced only by key "reporter" and is
+// never selected by display name. Regression guard: reporter_seed_localized_test.go. [[F35]]
 const reporterAgentName = "보고서 작성"
 const reporterAgentDescription = "취약점 상세 보고서 작성: 취약점을 발견하면 자동으로 트리거되어, 증거와 실행 과정을 조회한 뒤 Markdown 보고서를 작성해 해당 취약점에 기록합니다."
 
-// seedReporterAgent 预置一个「보고서 작성」自定义 agent(builtin=false，可在 UI 编辑/删除)：
-// 绑定 update_finding_report + 任务查询工具，并挂一个「report_finding 被调用即触发」的
-// 触发器 —— 每登记一个漏洞就唤起它写详细报告。一次性(settings flag 守卫)：用户删掉后不再重建。
+// seedReporterAgent seeds a Korean "report writer" custom agent (builtin=false, editable/deletable in the UI):
+// it binds update_finding_report + the task query tool, and attaches a "fire when report_finding is
+// called" trigger — every time a finding is recorded it wakes up to write a detailed report. One-shot
+// (guarded by a settings flag): once the user deletes it, it is not recreated.
 // 依赖：orchestration 工具已在本函数上方 SeedTool 入库，故绑定得上。
 func (s *Server) seedReporterAgent() {
 	const flag = "reporter_agent_seed_v1"

@@ -39,16 +39,17 @@ import (
 // Defaults to "dev" for local builds. Exposed to the frontend via GET /api/health.
 var BuildVersion = "dev"
 
-// 사용자에게 노출되는 writeErr 응답 문구(한국어). 에이전트에 전달되는 프롬프트·도구
-// 설명·payload·로그는 원문을 보존하고, HTTP 핸들러가 writeErr/fmt.Errorf 로 내보내는
-// 최종 사용자 응답만 한국어로 둔다. (F3b, 번역어는 완료 파일·web i18n 과 동일 표기)
+// User-facing writeErr response messages (Korean). Prompts, tool descriptions, payloads, and logs
+// passed to the agent keep their original text; only the final user response emitted by HTTP
+// handlers via writeErr/fmt.Errorf stays Korean. (F3b; wording matches completed files and web
+// i18n)
 const (
-	// 의도 제어·재실행 (controlIntent / rerunIntent / rerunBlocked)
+	// intent control and rerun (controlIntent / rerunIntent / rerunBlocked)
 	errTaskDeletingIntentControl = "작업을 삭제하는 중이라 의도를 제어할 수 없습니다"
 	errTaskDeletingIntentRerun   = "작업을 삭제하는 중이라 의도를 재실행할 수 없습니다"
 	errIntentNotRerunnable       = "재실행할 수 있는 상태가 아닙니다(blocked·exhausted·stopped 만 재실행할 수 있습니다)"
 
-	// 작업 생성 (createTask) — 소스 작업·기업·분류·작업 수준 가로채기 규칙 검증
+	// task creation (createTask) — source task, company, category, and task-level intercept rule validation
 	errCreateTaskSourceLimit     = "소스 작업은 최대 %d개까지 연결할 수 있습니다"
 	errCreateTaskSourceInvalid   = "소스 작업 id가 올바르지 않거나 중복되었습니다"
 	errCreateTaskSourceNotFound  = "소스 작업 #%d를 찾을 수 없습니다"
@@ -57,49 +58,51 @@ const (
 	errCreateTaskCategoryInvalid = "작업 분류를 찾을 수 없거나 올바르지 않습니다"
 	errCreateTaskCompanyInvalid  = "연결 기업을 찾을 수 없거나 올바르지 않습니다"
 
-	// LLM 설정 검증 (validateTaskProfileIDs → createTask/updateTaskLLMProfiles writeErr)
+	// LLM profile validation (validateTaskProfileIDs → createTask/updateTaskLLMProfiles writeErr)
 	errLLMProfileInvalid  = "LLM 설정 id가 올바르지 않거나 중복되었습니다"
 	errLLMProfileNotFound = "LLM 설정 #%d를 찾을 수 없거나 API Key가 설정되어 있지 않습니다"
 
-	// 자산 저장소·커버리지 (taskCoverage / taskCoverageGraph / taskAssetRefs …)
+	// asset store and coverage (taskCoverage / taskCoverageGraph / taskAssetRefs …)
 	errAssetStoreDisabled = "자산 저장소가 활성화되어 있지 않습니다"
 	errAssetIDRequired    = "asset_id가 필요합니다"
 
-	// 파이썬 인터프리터 탐지 (pgDetectPython)
+	// Python interpreter detection (pgDetectPython)
 	errPythonNotDetected = "python을 찾을 수 없습니다(python3·python 모두 PATH에 없습니다)"
 
-	// 알림 전역 설정 (링크 기준 주소·요약 주기 — web notify.global 라벨과 동일 표기)
+	// global notification settings (link base URL, digest interval — same wording as the web notify.global labels)
 	errNotifyBaseURLScheme = "링크 기준 주소는 http:// 또는 https://로 시작해야 합니다"
 	errNotifyDigestRange   = "요약 주기는 1~1440분 사이여야 합니다"
 
-	// 사용자 대면 출력 언어 설정 (putSettings)
+	// user-facing output language setting (putSettings)
 	errOutputLanguageInvalid = "지원하지 않는 언어입니다(en·ko·zh·es·ja 중 하나여야 합니다)"
 
-	// 메인 에이전트 대화·세션 (newMainSession / chat)
+	// main agent conversation and session (newMainSession / chat)
 	errTaskDeletingNewSession = "작업을 삭제하는 중이라 새 세션을 만들 수 없습니다"
 	errTaskDeletingNewMessage = "작업을 삭제하는 중이라 새 메시지를 보낼 수 없습니다"
 	errMainAgentBusy          = "메인 에이전트가 이전 메시지를 처리하는 중입니다. 잠시 후 다시 시도해 주세요"
 )
 
-// 사용자에게 노출되지만 writeErr 를 거치지 않는 응답 문구(한국어). writeJSON 의 error
-// 필드나 메서드 return 으로 화면에 그대로 뜨므로 위 블록과 성격은 같되 경로가 다르다.
-// nav 경로는 web i18n 라벨(nav.system="시스템", llmConfig="LLM 설정")과 동일 표기. (F34)
+// Response messages that are user-facing but do not go through writeErr (Korean). They appear on
+// screen as-is through writeJSON's error field or a method return, so they are the same in nature
+// as the block above but take a different path. nav paths use the same wording as the web i18n
+// labels (nav.system = the "system" label, llmConfig = the "LLM settings" label). (F34)
 const (
-	// 채팅 LLM 부재 사유 (chatUnavailableReason → writeErr 503 / 대화 종료 사유)
+	// chat LLM absence reasons (chatUnavailableReason → writeErr 503 / conversation termination reason)
 	errChatNoLLMProfile       = "아직 LLM 설정이 없습니다: 시스템 → LLM 설정에서 설정을 하나 추가해 주세요"
 	errChatNoActiveLLMProfile = "활성화된 LLM 설정이 없습니다: 시스템 → LLM 설정에서 하나를 활성화하거나, 이 대화에서 사용할 설정을 지정해 주세요"
 	errChatLLMNotReady        = "LLM이 준비되지 않아 대화할 수 없습니다: 시스템 → LLM 설정에 사용할 수 있고 활성화된 설정이 있는지 확인해 주세요"
 
-	// LLM 연결 테스트·웹 검색 프로브 (writeJSON {ok:false, error:…}, 설정 화면 점검 결과)
+	// LLM connection test and web search probe (writeJSON {ok:false, error:…}, settings screen check result)
 	errLLMTestNoAPIKey         = "API Key가 제공되지 않았습니다"
 	errWebSearchProbeNoResults = "검색 결과가 0건입니다(요청이 제한되었거나 프록시가 연결되지 않았을 수 있습니다)"
 )
 
-// 규칙 모드 채팅(LLM 미설정 시 사람이 직접 조종하는 fallbackChat) 사용자 응답(한국어).
-// reply 는 writeJSON 과 대화 로그 양쪽으로 사용자에게 그대로 노출된다. 입력 트리거 키워드는
-// 기존 영어 별칭(intent/hint)과 같은 방식으로 한국어 별칭(의도/힌트)을 추가로 받는다 —
-// 순수 입력 파싱이고 와이어 포맷이 아니므로 중국어·영어 트리거를 유지한 채 더하기만 한다.
-// 용어는 web i18n·GLOSSARY 와 정합: intent→의도, hint→힌트, finding→취약점, planner→플래너. (F34 d)
+// User responses of rule-mode chat (fallbackChat, which a human drives directly when no LLM is
+// configured) (Korean). reply is exposed to the user as-is through both writeJSON and the
+// conversation log. Input trigger keywords accept the Korean intent/hint aliases in addition to the
+// existing English aliases (intent/hint) — pure input parsing, not a wire format, so the Chinese and
+// English triggers are kept and only added to. Terms match web i18n and GLOSSARY: intent→intent,
+// hint→hint, finding→finding, planner→planner. (F34 d)
 const (
 	fallbackIntentInjected = "우선순위 높은 의도를 하나 주입했습니다: "
 	fallbackHintRecorded   = "힌트를 기록했습니다. 플래너가 다음에 읽습니다: "
@@ -332,13 +335,15 @@ func New(ctx context.Context, m *Manager, skillDir string, dataDir string, keyDi
 		go newScheduler(s).Run(s.ctx) // P3 触发器调度(定时/finding/目标事件),仅自定义 agent
 		// 漏洞 IM 推送投递引擎。与 Scheduler 并列但独立：推送的实时性要求(3s)
 		// 与触发器的业务节奏不同，且两者失败互不牵连——推送卡住不该影响 agent 触发。
-		// 통합 테스트는 stepRealtime·stepDigest 를 직접 호출해 분배를 결정론적으로
-		// 검증하므로, 이 환경 변수로 백그라운드 루프만 끌 수 있다(미설정이 기본).
+		// The integration tests call stepRealtime and stepDigest directly to verify distribution
+		// deterministically, so this environment variable can turn off just the background loop
+		// (unset by default).
 		if os.Getenv(notifyBackgroundDisabledEnv) == "" {
 			go newNotifier(s).Run(s.ctx)
 		} else {
-			// 핵심 기능(취약점 IM 알림 전송)을 끄는 분기라 시작 로그를 남긴다. 이 변수는
-			// 통합 테스트 전용이므로, 운영에서 켜져 있으면 실수나 환경 상속을 의심할 단서가 된다.
+			// This branch turns off a core feature (vulnerability IM alert delivery), so log the
+			// startup. The variable is test-only, so if it is on in production that is a clue to
+			// suspect a mistake or inherited environment.
 			log.Printf("[notify] background notification loop disabled via %s (test only) - vulnerability IM alerts will not be sent", notifyBackgroundDisabledEnv)
 		}
 		// Fill the tool cache for any enabled MCP that has none yet (notably the
@@ -3399,10 +3404,10 @@ func (s *Server) settingsPayload() map[string]any {
 	if concLimit == 0 {
 		concLimit = defaultConcurrencyLimit // 关闭时也回显一个合理默认值给 UI
 	}
-	// 사용자 대면 출력 언어: 런타임 설정값 > config.Language() 기본값(ARTEX_LANG·설정 파일·한국어).
+	// User-facing output language: runtime setting > config.Language() default (ARTEX_LANG, config file, Korean).
 	outputLang := s.outputLanguage()
 	return map[string]any{
-		"output_language":          outputLang, // 사용자 대면 출력 언어(en/ko/zh/es/ja)
+		"output_language":          outputLang, // user-facing output language (en/vi/ko/zh/es/ja)
 		"traffic_capture":          s.m.TrafficEnabled(),
 		"agent_traffic_binding":    s.m.pg.GetBool(settingAgentTrafficBinding, false),
 		"llm_record":               s.m.LLMRecordEnabled(),
@@ -3503,8 +3508,8 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 		NotifyEnabled    *bool   `json:"notify_enabled"`
 		NotifyBaseURL    *string `json:"notify_public_base_url"`
 		NotifyDigestMins *int    `json:"notify_digest_interval_min"`
-		// 사용자 대면 출력 언어(en/ko/zh/es/ja). 에이전트 훅이 매 턴 읽으므로 즉시 적용되고
-		// 에이전트를 다시 생성할 필요가 없다. null=변경 안 함.
+		// User-facing output language (en/ko/zh/es/ja). Agent hooks read it every turn, so it applies
+		// immediately and the agent need not be recreated. null = unchanged.
 		OutputLanguage *string `json:"output_language"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -3531,8 +3536,8 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if req.OutputLanguage != nil {
-		// 지원 언어("en"/"ko"/"zh"/"es")만 받는다. 에이전트 훅이 매 턴 읽으므로 즉시
-		// 적용되고 에이전트를 다시 생성할 필요가 없다.
+		// Accepts only the supported languages ("en"/"ko"/"zh"/"es"). Agent hooks read it every turn,
+		// so it applies immediately and the agent need not be recreated.
 		lang := config.NormalizeLanguage(*req.OutputLanguage)
 		if lang == "" {
 			writeErr(w, 400, errOutputLanguageInvalid)
@@ -3944,8 +3949,8 @@ func (s *Server) stopChat(w http.ResponseWriter, r *http.Request) {
 }
 
 // fallbackCommand classifies a rule-mode chat message into an intent/hint command
-// plus the trimmed argument. The trigger keywords accept Chinese (意图/提示), English
-// (intent/hint) and Korean (의도/힌트) prefixes — pure input parsing, not a wire
+// plus the trimmed argument. The trigger keywords accept Chinese, English
+// (intent/hint) and Korean intent/hint prefixes — pure input parsing, not a wire
 // format, so the Korean aliases are additive and backward compatible. cmd is
 // "intent", "hint" or "" (status summary). (F34 d)
 func fallbackCommand(msg string) (cmd, text string) {
@@ -4077,9 +4082,10 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 }
 
 func writeErr(w http.ResponseWriter, code int, msg string) {
-	// 한국어 원문 응답 문구를 활성 출력 언어로 치환한다(en/zh/es/ja). 카탈로그에 없거나
-	// 한국어이면 원문 그대로 나간다. 하위 계층에서 전파된 임의 err.Error() 는 보통 키에
-	// 없어 그대로 통과한다.
+	// Substitute the Korean original response text with the active output language (en/zh/es/ja).
+	// If it is not in the catalog or the active language is Korean, the original goes out as-is.
+	// Arbitrary err.Error() values propagated from lower layers are usually not keys, so they pass
+	// through unchanged.
 	writeJSON(w, code, map[string]any{"error": trMsg(msg)})
 }
 

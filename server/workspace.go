@@ -23,8 +23,8 @@ const (
 	maxWorkspaceUpload = 512 << 20 // 512 MiB per upload request
 )
 
-// 사용자에게 노출되는 오류 문구(한국어). 경로·페이로드·err.Error() 원문은 그대로 둔다.
-// workspace → "작업 공간"(용어집 정본).
+// User-facing error messages (Korean). Paths, payloads, and err.Error() originals are kept as-is.
+// workspace → "workspace" (glossary canonical form).
 const (
 	errWsIllegalPath      = "잘못된 경로입니다"
 	errWsPathNotFound     = "경로가 존재하지 않습니다"
@@ -105,7 +105,7 @@ func (s *Server) wsList(w http.ResponseWriter, r *http.Request) {
 			MTime: info.ModTime().UnixMilli(),
 		})
 	}
-	// 디렉터리를 먼저 두고, 각각 이름순으로 정렬한다.
+	// Put directories first, then sort each group by name.
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].Dir != out[j].Dir {
 			return out[i].Dir
