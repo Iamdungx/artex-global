@@ -10,12 +10,13 @@ import (
 	"github.com/Autumn-27/artex/db"
 )
 
-// 이 테스트는 상류 ARTEX(0.3.15 계열)에 있던
-// GET /api/intercept/judge/usage 를 이 포크로 되가져오면서 함께 추가한 것이다.
-// 폴백 판정(judge) 이 소비한 토큰 누계와 일자별 계열이 실제 DB 에서 정확히
-// 집계되는지, 그리고 DB 가 없을 때도 500 이 아니라 빈 계열로 응답하는지 본다.
+// This test came back with the upstream ARTEX (0.3.15 line) GET /api/intercept/judge/usage
+// endpoint when it was re-ported into this fork. It checks that the fallback judge's consumed
+// token total and per-day series are aggregated exactly from the real DB, and that with no DB it
+// still responds with an empty series instead of 500.
 //
-// DB 설정이 없으면 다른 통합 테스트처럼 건너뛴다(server/testmain_test.go 참고).
+// Like the other integration tests, it skips when no DB is configured (see
+// server/testmain_test.go).
 //
 // These tests cover the endpoint restored from upstream ARTEX: judge token totals
 // and the per-day series, plus the no-database graceful path.
@@ -33,8 +34,8 @@ func judgeUsageRig(t *testing.T) (*Server, *db.DB) {
 		t.Skipf("postgres unavailable (%v) — skipping", err)
 	}
 	t.Cleanup(func() { _ = d.Close() })
-	// llm_usage 는 schema.sql 이 아니라 Go 쪽 EnsureLLMUsageTable() 이 만든다.
-	// db 패키지의 기존 테스트(finding_traffic_archive_test.go 등)와 같은 방식으로 맞춘다.
+	// llm_usage is created by EnsureLLMUsageTable() on the Go side, not by schema.sql.
+	// Set it up the same way as the existing db package tests (finding_traffic_archive_test.go etc.).
 	if err := d.EnsureLLMUsageTable(); err != nil {
 		t.Fatalf("EnsureLLMUsageTable 실패: %v", err)
 	}
@@ -73,8 +74,8 @@ VALUES ($1,$2,'fixture',$3,$4,$5,$6,'ok', now() - ($7 * interval '1 day'))`,
 	}
 }
 
-// TestInterceptJudgeUsageAggregates: 누계는 worker='judge' 행만 세고, 일자 계열에
-// 오늘 버킷이 생기며, judge 가 아닌 행은 어떤 값에도 영향을 주지 않아야 한다.
+// TestInterceptJudgeUsageAggregates: the total counts only worker='judge' rows, today's bucket
+// appears in the per-day series, and non-judge rows must not affect any value.
 func TestInterceptJudgeUsageAggregates(t *testing.T) {
 	s, d := judgeUsageRig(t)
 
@@ -125,7 +126,8 @@ func TestInterceptJudgeUsageAggregates(t *testing.T) {
 	}
 }
 
-// TestInterceptJudgeUsageDaysWindow: days 는 일자 계열만 좁히고 누계는 전체 기간이다.
+// TestInterceptJudgeUsageDaysWindow: days narrows only the per-day series; the total covers the
+// whole period.
 func TestInterceptJudgeUsageDaysWindow(t *testing.T) {
 	s, d := judgeUsageRig(t)
 
@@ -149,8 +151,8 @@ func TestInterceptJudgeUsageDaysWindow(t *testing.T) {
 	}
 }
 
-// TestInterceptJudgeUsageWithoutDatabase: DB 미연결이어도 설정 화면이 깨지지 않도록
-// 200 + 빈 계열로 응답한다(판정 자체가 꺼져 있는 상태).
+// TestInterceptJudgeUsageWithoutDatabase: with no DB connection it still responds 200 with an
+// empty series so the settings screen does not break (judging itself is off).
 func TestInterceptJudgeUsageWithoutDatabase(t *testing.T) {
 	s := &Server{m: &Manager{}}
 

@@ -6,7 +6,7 @@
 # detection suites cannot: that run-all.sh, the CI workflow, and the suite
 # directories on disk all name the same suites in the same order.
 #
-# run-all.sh, CONTRIBUTING, and this directory's README all promise that
+# run-all.sh and this directory's README both promise that
 # "run-all.sh runs the same suites as CI, in the same order." Nothing enforced
 # that promise. A suite added to only one of the three places — a new CI step with
 # no SUITES entry, or a new directory never wired into either — passes every

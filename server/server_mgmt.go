@@ -64,19 +64,20 @@ func validSkillName(name string) bool {
 // lowercase letters / digits / underscores.
 var reAgentKey = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
-// F3b: 사용자(관리 콘솔 UI)에게 writeErr/writeJSON 으로 노출되는 응답 문구만 한국어로 모은다.
-// 두뇌 段[A]·에이전트 도구 설명·로그(log.Printf)·코드 주석은 BRIEF 방침대로 원문을 보존하고,
-// 식별자·필드명(key·llm_profile_id·file·SKILL.md·name)·enum·%s/%d·err.Error() 도 원문 그대로 둔다.
+// F3b: collects only the response messages exposed to the user (management console UI) through
+// writeErr/writeJSON, in Korean. Brain segment[A], agent tool descriptions, logs (log.Printf), and
+// code comments keep their original text per BRIEF policy, and identifiers, field names
+// (key·llm_profile_id·file·SKILL.md·name), enums, %s/%d, and err.Error() also keep their original text.
 const (
-	// 모든 관리 핸들러가 거치는 공유 DB 게이트(pg).
+	// Shared DB gate (pg) that every management handler passes through.
 	errMgmtPGUnavailable = "관리 콘솔 데이터 소스(PostgreSQL)에 연결되어 있지 않습니다"
 
-	// 작업 삭제
+	// task deletion
 	errMgmtTaskIDInvalid = "작업 id 가 유효하지 않습니다"
 	errMgmtTaskDeleting  = "작업을 삭제하는 중입니다"
 	errMgmtTaskHasAgents = "실행 중인 에이전트가 남아 있어 작업 삭제를 취소했습니다"
 
-	// 에이전트 CRUD
+	// agent CRUD
 	errMgmtAgentKeyFormat     = "key 는 소문자로 시작하고, 소문자·숫자·밑줄만 사용할 수 있습니다"
 	errMgmtNameEmpty          = "이름은 비워 둘 수 없습니다"
 	errMgmtAgentKeyExists     = "이미 존재하는 key 입니다"
@@ -86,7 +87,7 @@ const (
 	errMgmtLLMProfileInvalid  = "지정한 LLM 설정이 존재하지 않거나 유효하지 않습니다"
 	errMgmtNoBuiltinPrompt    = "이 에이전트에는 내장 기본 프롬프트가 없어 복원할 수 없습니다"
 
-	// 도구 (뒤에 key 를 이어 붙임)
+	// tools (the key is appended after)
 	errMgmtToolNotFound   = "도구를 찾을 수 없습니다: "
 	errMgmtNotBuiltinTool = "내장 도구가 아니거나 존재하지 않습니다: "
 
@@ -94,15 +95,15 @@ const (
 	errMgmtMCPNotFound      = "MCP 를 찾을 수 없습니다"
 	errMgmtToolDiscoverFail = "도구 발견에 실패했습니다: " // 뒤에 err.Error()
 
-	// 스킬 업로드
+	// skill upload
 	errMgmtSkillNameInvalid = "스킬 이름이 올바르지 않습니다"
 	errMgmtSkillNoFile      = "업로드 파일이 없거나(폼 필드 file) 크기 제한을 초과했습니다"
 	errMgmtSkillNoMDInZip   = "압축 파일 안에서 SKILL.md 를 찾지 못했습니다"
 	errMgmtSkillReadMDFail  = "SKILL.md 를 읽지 못했습니다: " // 뒤에 err.Error()
 	errMgmtSkillNamePre     = "스킬 이름이 올바르지 않습니다(SKILL.md 의 name 필드에서 가져옴): "
 	errMgmtSkillNamePost    = " (64자 이하, 글자로 시작, 소문자·숫자·하이픈 또는 한글 등 비 ASCII 글자만 쓸 수 있고, 공백·점·경로 구분자는 쓸 수 없습니다)"
-	// "이미 존재" 는 web system/skills/page.tsx 가 includes("이미 존재") 로 덮어쓰기 흐름을
-	// 띄우는 교차 스택 센티넬이다. 이 접두어를 바꾸면 프론트 미러도 함께 고쳐야 한다.
+	// The duplicate-skill prefix is a cross-stack sentinel: web system/skills/page.tsx matches it with
+	// includes() to bring up the overwrite flow. Changing this prefix means changing the frontend mirror too.
 	errMgmtSkillExistsPre    = "이미 존재하는 스킬입니다: "
 	errMgmtSkillExistsPost   = " (덮어쓰려면 확인 후 다시 시도하세요)"
 	errMgmtSkillZipBadPath   = "압축 파일에 잘못된 경로가 들어 있습니다 " // 뒤에 항목 이름 + ": " + 사유
@@ -112,12 +113,12 @@ const (
 	errMgmtSkillNoMDAfter    = "압축을 푼 뒤 SKILL.md 가 없습니다"
 	errMgmtSkillInstallFail  = "설치에 실패했습니다: " // 뒤에 err.Error()
 
-	// LLM 설정 삭제
+	// LLM profile deletion
 	errMgmtLLMActiveDelete = "현재 활성화된 LLM 설정은 삭제할 수 없습니다. 먼저 다른 설정을 활성화하세요"
 	errMgmtLLMRefChanged   = "LLM 설정이 작업이나 대화에서 수정되는 중입니다. 다시 시도하세요"
 	errMgmtLLMRefTimeout   = "LLM 설정 참조가 해제되기를 기다리다 시간이 초과되었습니다. 다시 시도하세요"
 
-	// LLM 연결 테스트·모델 목록 조회 (pgListModels)
+	// LLM connection test and model list fetch (pgListModels)
 	errMgmtNoAPIKey      = "API Key 가 제공되지 않았습니다"
 	errMgmtBuildReqFail  = "요청을 만들지 못했습니다: "       // 뒤에 err.Error()
 	errMgmtReqFail       = "요청에 실패했습니다: "          // 뒤에 err.Error()
@@ -125,7 +126,7 @@ const (
 	errMgmtParseRespFail = "응답을 해석하지 못했습니다: "      // 뒤에 err.Error()
 	errMgmtNoModelList   = "모델 목록을 가져오지 못했습니다"
 
-	// 프롬프트 템플릿 편집기 (validateTemplate)
+	// prompt template editor (validateTemplate)
 	errMgmtTmplSyntax  = "템플릿 문법 오류: " // 뒤에 err.Error()
 	errMgmtTmplVarPre  = "변수 {{."
 	errMgmtTmplVarPost = "}} 는 이 에이전트의 허용 목록에 없습니다"

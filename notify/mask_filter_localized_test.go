@@ -6,26 +6,27 @@ import (
 	"testing"
 )
 
-// F4 ⑥: notify/mask.go·filter.go 의 사용자 노출 문구(알림 채널 설정을 저장·갱신할 때
-// server/notify_api.go 가 writeErr(400) 로 그대로 돌려주는 검증 오류)가 한국어이고
-// 한자가 없음을 핀 고정한다. channel.go 는 사용자 노출 문구가 없어(전부 주석) 대상이
-// 아니다. hasHan / hasHangul / assertKorean 은 notify_localized_test.go 에 정의돼 있다.
+// F4 ⑥: pins that the user-visible wording in notify/mask.go and filter.go (validation errors that
+// server/notify_api.go returns verbatim as writeErr(400) when saving or updating notify channel
+// config) is Korean and contains no Han characters. channel.go has no user-visible wording (all
+// comments), so it is out of scope. hasHan / hasHangul / assertKorean are defined in
+// notify_localized_test.go.
 
-// TestFilterValidateLocalized 는 min_severity 를 잘못 넣었을 때의 검증 오류를 검사한다.
-// 이 오류는 저장·갱신 경로(server/notify_api.go:264·369)에서 400 으로 노출된다.
+// TestFilterValidateLocalized checks the validation error when min_severity is invalid.
+// The error is exposed as a 400 by the save/update paths (server/notify_api.go:264 and 369).
 func TestFilterValidateLocalized(t *testing.T) {
 	err := Filter{MinSeverity: "hgih"}.Validate()
 	if err == nil {
 		t.Fatal("잘못된 최소 심각도인데 오류가 없습니다")
 	}
 	assertKorean(t, "Filter.Validate", err.Error())
-	// low/medium/high/critical 는 설정 enum 이라 원문 그대로 남아야 한다.
+	// low/medium/high/critical are config enums, so they must stay verbatim.
 	for _, tok := range []string{"low", "medium", "high", "critical"} {
 		if !strings.Contains(err.Error(), tok) {
 			t.Errorf("심각도 토큰 %q 가 사라졌습니다: %q", tok, err.Error())
 		}
 	}
-	// 올바른 값과 빈 값은 통과해야 한다.
+	// Valid and empty values must pass.
 	if err := (Filter{MinSeverity: "high"}).Validate(); err != nil {
 		t.Errorf("high 는 유효한데 오류가 났습니다: %v", err)
 	}
@@ -34,8 +35,8 @@ func TestFilterValidateLocalized(t *testing.T) {
 	}
 }
 
-// TestPrepareConfigUpdateUnknownKindLocalized 는 등록되지 않은 채널 유형으로 설정을
-// 갱신할 때의 오류(server/notify_api.go:326 에서 400)를 검사한다.
+// TestPrepareConfigUpdateUnknownKindLocalized checks the error when updating config for an
+// unregistered channel kind (400 from server/notify_api.go:326).
 func TestPrepareConfigUpdateUnknownKindLocalized(t *testing.T) {
 	_, err := PrepareConfigUpdate("definitely-not-a-channel", map[string]any{}, map[string]any{})
 	if err == nil {
@@ -44,9 +45,9 @@ func TestPrepareConfigUpdateUnknownKindLocalized(t *testing.T) {
 	assertKorean(t, "PrepareConfigUpdate unknown kind", err.Error())
 }
 
-// TestDestinationChangedErrorLocalized 는 실제 경로로 ErrDestinationChangedWithoutCredentials
-// 를 유발한다: webhook 의 대상 주소(url)만 새 값으로 바꾸고 자격 증명(headers)에는
-// 아무 표태도 하지 않는 PATCH 다. 서버는 이를 400 으로 돌려준다.
+// TestDestinationChangedErrorLocalized triggers ErrDestinationChangedWithoutCredentials through the
+// real path: a PATCH that changes only the webhook destination url to a new value and leaves the
+// credentials (headers) untouched. The server returns this as a 400.
 func TestDestinationChangedErrorLocalized(t *testing.T) {
 	_, err := PrepareConfigUpdate("webhook",
 		map[string]any{
@@ -63,14 +64,15 @@ func TestDestinationChangedErrorLocalized(t *testing.T) {
 		t.Fatalf("예상한 오류 유형이 아닙니다: %T", err)
 	}
 	assertKorean(t, "ErrDestinationChangedWithoutCredentials", err.Error())
-	// 바뀐 대상 키·누락된 자격 증명 키 이름은 설정 필드명이라 메시지에 그대로 들어가야 한다.
+	// The changed destination key and the missing credential key names are config field names, so they must appear verbatim in the message.
 	if !strings.Contains(err.Error(), "url") || !strings.Contains(err.Error(), "headers") {
 		t.Errorf("필드 키 이름이 누락됐습니다: %q", err.Error())
 	}
 }
 
-// TestRejectMaskedInContainersLocalized 는 실제 경로로 구조체 내부 마스킹 센티넬 거부를
-// 유발한다: headers(객체이자 자격 증명 필드) 안에 마스킹 센티넬 값을 끼워 넣은 PATCH 다.
+// TestRejectMaskedInContainersLocalized triggers rejection of a masking sentinel nested in a struct
+// through the real path: a PATCH that puts a masking sentinel value inside headers (an object and a
+// credential field).
 func TestRejectMaskedInContainersLocalized(t *testing.T) {
 	_, err := PrepareConfigUpdate("webhook",
 		map[string]any{},
@@ -80,7 +82,7 @@ func TestRejectMaskedInContainersLocalized(t *testing.T) {
 		t.Fatal("구조체 내부에 마스킹 센티넬을 끼워 넣었는데 오류가 없습니다")
 	}
 	assertKorean(t, "rejectMaskedInContainers", err.Error())
-	// 센티넬 리터럴(__masked__)은 운영자가 어느 값이 문제인지 알 수 있게 메시지에 표시된다.
+	// The sentinel literal (__masked__) is shown in the message so operators can tell which value is at fault.
 	if !strings.Contains(err.Error(), MaskedPrefix) {
 		t.Errorf("마스킹 센티넬이 메시지에 없습니다: %q", err.Error())
 	}

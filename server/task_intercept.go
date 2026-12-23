@@ -7,11 +7,12 @@ import (
 	"github.com/Autumn-27/artex/db"
 )
 
-// validateTaskInterceptRuleReq 의 action 검증 오류다. 이 검증기와 buildTaskInterceptRules
-// 의 호출처는 작업 수준 규칙 CRUD 핸들러(taskInterceptCreateRule·taskInterceptUpdateRule)
-// 와 작업·템플릿 생성/수정 핸들러(createTask·pgCreateTaskTemplate·pgUpdateTaskTemplate)뿐이고,
-// 전부 writeErr 로 HTTP 400 을 돌려주는 사용자 전용 경로다(에이전트 도구를 거치지 않는다).
-// action 열거값(block·allow)은 클라이언트가 그대로 주고받는 와이어 식별자라 원문을 유지한다.
+// The action validation error of validateTaskInterceptRuleReq. The only callers of this validator
+// and buildTaskInterceptRules are the task-level rule CRUD handlers (taskInterceptCreateRule·
+// taskInterceptUpdateRule) and the task/template create and update handlers (createTask·
+// pgCreateTaskTemplate·pgUpdateTaskTemplate), all user-only paths that return HTTP 400 through
+// writeErr (never through an agent tool). The action enum values (block·allow) are wire identifiers
+// the client sends and receives as-is, so their original text is kept.
 const errTaskInterceptInvalidAction = "action 은 block 또는 allow 여야 합니다"
 
 // 任务级资产拦截/允许规则的 CRUD。规则按 task_id 归属，仅对该任务生效：

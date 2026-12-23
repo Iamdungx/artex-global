@@ -1,37 +1,38 @@
-// 지원 locale 과 기본값. artex-global 은 영어를 기본으로 하고, 한국어·중국어·스페인어·일본어를
-// 더해 다섯 언어를 사용자 설정으로 전환할 수 있다. 중국어("zh")는 상류 원문 대조용으로도 함께 둔다.
-export const LOCALES = ["vi", "en", "ko", "zh", "es", "ja"] as const;
+// Supported locales and the default. English is the out-of-box language; Vietnamese,
+// Korean, Chinese, Spanish and Japanese can be switched from Settings. Chinese ("zh") is
+// also kept so the upstream original can be compared.
+export const LOCALES = ["en", "vi", "ko", "zh", "es", "ja"] as const;
 export type Locale = (typeof LOCALES)[number];
 
-// 기본 표시 언어는 영어다. 한국어·중국어·스페인어·일본어는 설정으로 전환하는 언어다. 빌드 시
-// NEXT_PUBLIC_LOCALE 로 덮어쓸 수 있고, 실행 중에는 사용자가 설정 화면에서 고른 값(쿠키·localStorage)이 최종 결정권을 가진다.
-export const DEFAULT_LOCALE: Locale = "vi";
+// Default display language is English. NEXT_PUBLIC_LOCALE can override it at build time;
+// at runtime the value the user picks in Settings (cookie / localStorage) wins.
+export const DEFAULT_LOCALE: Locale = "en";
 
-// 언어 선택기에 보여 주는 각 locale 의 자국어 표기. 어떤 언어로 보고 있든 자기 언어
-// 이름은 그 언어로 읽혀야 하므로 번역 대상이 아니라 고정 표기로 둔다.
+// Native label for each locale shown in the language picker. A language name is always
+// written in its own language, so these are fixed strings, not translation targets.
 export const LOCALE_LABELS: Record<Locale, string> = {
-  vi: "Tiếng Việt",
   en: "English",
+  vi: "Tiếng Việt",
   ko: "한국어",
   zh: "中文",
   es: "Español",
   ja: "日本語",
 };
 
-// 사용자가 고른 표시 언어를 저장하는 키. 화면은 localStorage 값을 읽는다. 쿠키에도 같은
-// 값을 써 두지만 지금은 읽는 곳이 없다(서버가 언어를 판별해야 할 때를 위해 남겨 둔다).
+// Key under which the user's chosen display language is stored. The UI reads
+// localStorage; the cookie carries the same value for a future server-side read.
 export const LOCALE_COOKIE = "artex_locale";
 export const LOCALE_STORAGE_KEY = "artex_locale";
 
-// 임의 문자열이 지원 locale 인지 좁혀 주는 가드.
+// Narrows an arbitrary string to a supported locale.
 export function isLocale(raw: unknown): raw is Locale {
   return typeof raw === "string" && (LOCALES as readonly string[]).includes(raw);
 }
 
-// 활성 locale 을 빌드 시점에 결정한다. 정적 내보내기(next.config 의 output: "export")와
-// 호환되어야 하므로 cookies()·headers() 같은 동적 API 를 쓰지 않고 환경변수만 읽는다.
-// NEXT_PUBLIC_LOCALE 이 비었거나 지원 목록 밖이면 기본값으로 떨어진다. 이 값은 서버
-// 프리렌더의 초기 HTML 에만 쓰이고, 실제 사용자 표시 언어는 클라이언트에서 쿠키로 덮는다.
+// Resolves the active locale at build time. This has to work with the static export
+// (next.config `output: "export"`), so it reads an env var instead of cookies()/headers().
+// An empty or unsupported NEXT_PUBLIC_LOCALE falls back to the default. The value only
+// feeds the prerendered HTML; the client overrides it from the cookie.
 export function resolveLocale(): Locale {
   const raw = process.env.NEXT_PUBLIC_LOCALE;
   return isLocale(raw) ? raw : DEFAULT_LOCALE;

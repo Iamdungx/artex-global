@@ -84,7 +84,7 @@ function ScopeSentryPanel() {
   );
 }
 
-// ── 데이터 소스 상태 카드 ─────────────────────────────────────────────────────
+// ── Data source status card ──────────────────────────────────────────────────
 
 function DataSourceCard({
   status,
@@ -206,7 +206,7 @@ function StatusBadge({ status, loading }: { status: SSStatus | null; loading: bo
   );
 }
 
-// ── 동기화 작업 영역(프로젝트/작업 기준) ──────────────────────────────────────
+// ── Sync workbench (by project/task) ─────────────────────────────────────────
 
 function SyncWorkbench() {
   const t = useTranslations("assetSync");

@@ -12,15 +12,16 @@ import (
 	"github.com/Autumn-27/artex/notify"
 )
 
-// 本文件是推送功能的 HTTP 接口。全部路由挂在 requireAuth 之后（见 Handler()），
-// 与其它管理接口一致。
+// This file is the HTTP interface for the push feature. All routes sit behind requireAuth
+// (see Handler()), consistent with the other management endpoints.
 
-// notify_api.go 가 HTTP 응답으로 돌려주는 사용자 노출 오류 문구다. 한국어 UI 에서 알림
-// 설정 요청이 실패하면 이 문구가 그대로 토스트로 뜨므로 한국어로 둔다. 식별자(id)·JSON
-// 필드명·enum 값(realtime·digest)·채널 종류 키는 사용자가 설정을 고치는 데 쓰는 값이라
-// 원문 그대로 둔다. %s·%q 가 든 상수는 fmt.Sprintf 형식 문자열이다. 用語: 渠道→채널,
-// 通知推送→알림(크롬 nav "알림 발송"), 投递→전송, 推送模式→발송 모드. 로그·주석은 BRIEF
-// 방침상 최하위라 이 묶음 밖이다.
+// User-facing error messages notify_api.go returns in HTTP responses. In the Korean UI these show
+// up as toasts when a notification settings request fails, so they stay Korean. Identifiers (id),
+// JSON field names, enum values (realtime·digest), and channel type keys are values the user edits
+// in settings, so they keep the original text. Constants containing %s·%q are fmt.Sprintf format
+// strings. Terms: channel→channel, notification push→notification (Chrome nav "send notifications"),
+// delivery→delivery, push mode→push mode. Logs and comments are lowest priority per BRIEF policy
+// and outside this batch.
 const (
 	notifyErrBadJSON         = "요청 본문이 올바른 JSON 형식이 아닙니다: "
 	notifyErrKindInvalidFmt  = "채널 유형이 올바르지 않습니다. 가능한 값: %s"
@@ -34,8 +35,9 @@ const (
 	notifyErrChannelNotFound = "알림 채널을 찾을 수 없습니다"
 )
 
-// 채널 연결을 점검할 때 보내는 테스트 메시지 본문이다. 사용자가 등록한 채널로 실제 발송되므로
-// 한국어로 두되, 받는 사람이 실제 취약점으로 오해하지 않도록 한눈에 테스트임이 드러나게 한다.
+// Body of the test message sent when checking a channel connection. It is actually delivered to
+// the user's registered channel, so it stays Korean, but it should read as a test at a glance so
+// the recipient does not mistake it for a real finding.
 const (
 	notifyTestName    = "테스트 메시지 · 채널 설정 정상"
 	notifyTestClass   = "연결 테스트"

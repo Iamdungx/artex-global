@@ -253,8 +253,8 @@ export default function TrafficPage() {
     [hosts, hostCountSortDirection],
   );
 
-  // 필터 없는 전체 삭제는 "비우기", 대상 한정 삭제는 "삭제"로 쓴다. 다이얼로그 제목과
-  // 확인 버튼 문구가 모두 어느 쪽인지에 따라 갈린다.
+  // A full delete with no filter is called "Clear"; a targeted delete is called "Delete". Both the
+  // dialog title and the confirm button text switch on which one it is.
   const deleteTitle = deleteMode
     ? {
         all: t("dialog.titlePurge"),

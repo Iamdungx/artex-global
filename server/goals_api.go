@@ -9,9 +9,10 @@ import (
 	"github.com/Autumn-27/artex/db"
 )
 
-// goals_api.go 가 사용자에게 돌려주는 오류 응답 문구. 명령·요청 필드명(text·vulnclass·
-// gid)·enum 은 원문 그대로 두고, 사람이 읽는 메시지만 한국어로 둔다. 영어 writeErr
-// (task not found·invalid JSON·bad goal id)는 F3b 중국어 전용 범위라 보존한다.
+// Error response messages goals_api.go returns to the user. Command and request field names
+// (text·vulnclass·gid) and enums keep their original text; only the human-readable messages stay
+// Korean. The English writeErr messages (task not found·invalid JSON·bad goal id) are outside the
+// F3b Chinese-only scope and are preserved.
 const (
 	errGoalTaskDeletingAdd    = "작업을 삭제하는 중이라 목표를 추가할 수 없습니다"
 	errGoalTaskDeletingEdit   = "작업을 삭제하는 중이라 목표를 수정할 수 없습니다"

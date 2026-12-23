@@ -2,11 +2,11 @@
 #
 # Runs every detection test suite under this directory in one command — the
 # local-developer and pre-commit counterpart to the per-suite CI steps in
-# ../../.github/workflows/detections.yml. CONTRIBUTING.md and this directory's
-# README.md promise that each suite "drops straight into CI or a pre-commit
-# hook"; this is the single entry point that honours that promise for all of
-# them at once, so a contributor does not have to invoke the eight run.sh scripts
-# by hand (and reviewers do not have to improvise a loop).
+# ../../.github/workflows/detections.yml. This directory's README.md promises that
+# each suite "drops straight into CI or a pre-commit hook"; this is the single
+# entry point that honours that promise for all of them at once, so a contributor
+# does not have to invoke the eight run.sh scripts by hand (and reviewers do not
+# have to improvise a loop).
 #
 # It runs the suites in the same order as CI, lets each suite's own output flow
 # through, prints a one-line PASS/FAIL summary per suite at the end, and exits

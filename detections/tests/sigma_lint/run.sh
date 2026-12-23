@@ -4,7 +4,7 @@
 # `sigma check` on its own runs only pySigma's core validators; this test runs
 # the full SigmaHQ convention set (the pySigma-validators-sigmahq plugin) against
 # the documented baseline in validators.yml, so the "passes sigma check cleanly"
-# claim in the README and CONTRIBUTING covers SigmaHQ's conventions, not just the
+# claim in the README covers SigmaHQ's conventions, not just the
 # core checks.
 #
 # It proves two properties with no host dependency beyond Docker (everything runs

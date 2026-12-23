@@ -42,10 +42,11 @@ const (
 	setupTokenLen    = 32
 )
 
-// 인증 엔드포인트가 HTTP 응답으로 돌려주는 사용자 노출 문구다. 한국어 UI 에서 로그인·
-// 비밀번호 설정이 실패하면 이 문구가 그대로 토스트로 뜨므로 한국어로 둔다. 자격 증명
-// 오류 문구는 로그인 화면(web messages auth.login.errorCredential)과 표기를 맞췄다.
-// token 은 기술 용어라 원문 그대로 둔다(로그·주석은 BRIEF 방침상 최하위라 손대지 않음).
+// User-facing text the auth endpoints return in HTTP responses. When login or
+// password setup fails in the Korean UI this text shows up verbatim as a toast, so
+// it stays Korean. The credential error text matches the login screen wording
+// (web messages auth.login.errorCredential). token is a technical term and stays
+// as-is (logs and comments are lowest priority under BRIEF and are left alone).
 const (
 	authErrUnauthorized         = "인증이 필요합니다"
 	authErrTokenInvalid         = "token 이 유효하지 않거나 만료되었습니다"
@@ -63,9 +64,9 @@ const (
 	authErrBadCredential        = "사용자 이름 또는 비밀번호가 올바르지 않습니다"
 	authErrSetupTokenInvalid    = "설정 토큰이 올바르지 않습니다. 서버 콘솔 로그의 [auth] 줄에 출력된 설정 토큰을 입력해 주세요"
 	authErrTooManyAttempts      = "실패한 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요"
-	// 비밀번호 관련 읽기가 실패했을 때 돌려주는 공통 문구다. 이 핸들러들은 "읽지 못함"을
-	// "설정되지 않음"으로 취급하면 안 된다: 그렇게 취급하면 데이터베이스 장애 중에 초기화
-	// 입구가 열려, 인증되지 않은 요청이 이미 설정된 관리자 비밀번호를 덮어쓸 수 있다.
+// Shared message returned when a password read fails. These handlers must not treat
+// "read failed" as "not set": doing so opens the setup entry point during a database
+// outage, letting an unauthenticated request overwrite an admin password already set.
 	authErrDataSourceUnavailable = "데이터 소스를 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도해 주세요"
 )
 
@@ -482,9 +483,9 @@ func (s *Server) authStatus(w http.ResponseWriter, r *http.Request) {
 	if pg == nil {
 		return
 	}
-	// 읽기 실패는 initialized:false 가 아니라 503 이어야 한다: 프런트는 initialized:false 를
-	// 보고 사용자를 /setup 으로 보내는데, 데이터베이스 장애를 200 으로 포장하면 사용자를
-	// 기존 비밀번호 덮어쓰기 경로로 밀어넣는 셈이 된다.
+// A read failure must be 503, not initialized:false: the frontend reads
+// initialized:false and sends the user to /setup, so dressing a database outage up
+// as 200 pushes the user into the overwrite-existing-password path.
 	hash, _, err := pg.GetSetting(authPassKey)
 	if err != nil {
 		writeErr(w, 503, authErrDataSourceUnavailable)
@@ -556,9 +557,10 @@ func (s *Server) authInit(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, authErrPasswordHash)
 		return
 	}
-	// upsert 대신 INSERT ... ON CONFLICT DO NOTHING: 위 GetSetting 검사는 빠른 실패
-	// 경로일 뿐이고, "최초 1회만 설정" 의 실제 보장은 기본키 제약에 있다. bcrypt 가 수십
-	// 밀리초를 쓰는 동안 다른 요청이 먼저 설정할 수 있고, 읽기 검사가 장애로 무력해질 수도 있다.
+// INSERT ... ON CONFLICT DO NOTHING instead of upsert: the GetSetting check above is
+// only a fast-fail path; the real "set once" guarantee is the primary key constraint.
+// While bcrypt spends tens of milliseconds another request can set it first, and the
+// read check can be neutralized by an outage.
 	inserted, err := pg.InsertSettingIfAbsent(authPassKey, string(hash))
 	if err != nil {
 		writeErr(w, 500, trMsg(authErrSaveFailedPrefix)+err.Error())

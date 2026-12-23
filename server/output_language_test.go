@@ -58,8 +58,8 @@ func TestOutputLanguageCacheFollowsSettings(t *testing.T) {
 		return v.Error
 	}
 
-	if got := s.outputLanguage(); got != "vi" {
-		t.Fatalf("default output language = %q, want vi", got)
+	if got := s.outputLanguage(); got != "en" {
+		t.Fatalf("default output language = %q, want en", got)
 	}
 	if rec := do(http.MethodPut, "/api/settings", map[string]any{"output_language": "en"}); rec.Code != http.StatusOK {
 		t.Fatalf("set en status=%d body=%s", rec.Code, rec.Body.String())

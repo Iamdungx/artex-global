@@ -357,19 +357,19 @@ export default function SkillsPage() {
       .agents()
       .then(setAgents)
       .catch(() => {
-        /* 조회 실패는 무시하고 기본 상태를 유지한다 */
+        /* Ignore fetch failures and keep the default state */
       });
     api
       .mcpServers()
       .then(setMcpOptions)
       .catch(() => {
-        /* 조회 실패는 무시하고 기본 상태를 유지한다 */
+        /* Ignore fetch failures and keep the default state */
       });
     api
       .missingSkills()
       .then(setMissing)
       .catch(() => {
-        /* 조회 실패는 무시하고 기본 상태를 유지한다 */
+        /* Ignore fetch failures and keep the default state */
       });
     api
       .skills()
@@ -380,12 +380,12 @@ export default function SkillsPage() {
             .skillVisibility(s.name)
             .then((ids) => setVisibility((v) => ({ ...v, [s.name]: ids })))
             .catch(() => {
-              /* 가시성 조회 실패는 무시한다 */
+              /* Ignore visibility fetch failures */
             });
         });
       })
       .catch(() => {
-        /* 조회 실패는 무시하고 기본 상태를 유지한다 */
+        /* Ignore fetch failures and keep the default state */
       });
   }, []);
 
@@ -402,8 +402,8 @@ export default function SkillsPage() {
       load();
     } catch (e) {
       const msg = (e as Error).message;
-      // offer overwrite when the skill already exists (server_mgmt.go 가 409 로 응답).
-      // 문구는 표시 언어에 따라 달라지므로 status 로 판정한다.
+      // offer overwrite when the skill already exists (server_mgmt.go responds with 409).
+      // The text depends on the display language, so decide by status.
       if (!overwrite && e instanceof ApiError && e.status === 409) {
         if (window.confirm(t("overwriteConfirm", { msg }))) {
           await uploadZip(file, true);
